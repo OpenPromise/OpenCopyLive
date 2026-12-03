@@ -21,9 +21,8 @@ class _AccountBanner extends StatelessWidget {
     final used = a?.deviceCount;
     final max = a?.maxDevices;
     // 只展示已用/上限台数，不暴露具体设备标识（如 win-xxx）给用户界面
-    final deviceLine = (used != null && max != null)
-        ? '已用 $used/$max 台设备'
-        : '本机已授权';
+    final deviceLine =
+        (used != null && max != null) ? '已用 $used/$max 台设备' : '本机已授权';
     final low = (a?.remainingHours ?? 999) < 24;
     final expired = (a?.remainingHours ?? 1) <= 0;
 
@@ -78,7 +77,8 @@ class _AccountBanner extends StatelessWidget {
                   deviceLine,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style:
+                      const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                 ),
               ],
             ),
@@ -120,9 +120,7 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ok = value == '已连接' ||
-        value == '已就绪' ||
-        value == '已登录';
+    final ok = value == '已连接' || value == '已就绪' || value == '已登录';
     final color = ok ? const Color(0xFF15803D) : const Color(0xFF64748B);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -132,7 +130,8 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         '$label · $value',
-        style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
+        style:
+            TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -268,18 +267,6 @@ class _SettingsPanelState extends State<_SettingsPanel> {
               await s._persist();
             },
           ),
-          if (AppConfig.randomDouyinFeatureEnabled)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('每30分钟随机切换抖音直播'),
-              subtitle: const Text(
-                '在 OBS 顶层添加独立画面，透明度 1% (0.0100)；不替换主画面',
-              ),
-              value: s._randomDouyinEnabled,
-              onChanged: s._randomDouyinRunning
-                  ? null
-                  : (value) => s._setRandomDouyinEnabled(value),
-            ),
           if (s._autoClickStartLive || s._autoStopOnMediaEnd) ...[
             const SizedBox(height: 8),
             Builder(

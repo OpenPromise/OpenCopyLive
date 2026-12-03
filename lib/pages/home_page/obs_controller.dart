@@ -1,7 +1,7 @@
 part of '../home_page.dart';
 
 /// OBS WebSocket 连接与媒体源/虚拟摄像机控制，以及拉流管线的 OBS 侧步骤。
-mixin _ObsController on _HomePageBase, _DanmakuController {
+mixin _ObsController on _HomePageBase {
   Future<void> _ensureObsReady() async {
     final fix = await _obsConfig.handleNew();
     _appendLog(
@@ -57,7 +57,8 @@ mixin _ObsController on _HomePageBase, _DanmakuController {
     }
   }
 
-  String _friendlyPullError(String raw, {LivePlatform platform = LivePlatform.unknown}) {
+  String _friendlyPullError(String raw,
+      {LivePlatform platform = LivePlatform.unknown}) {
     return PullErrorCopy.userFacing(raw, platform: platform);
   }
 
@@ -80,6 +81,9 @@ mixin _ObsController on _HomePageBase, _DanmakuController {
         return;
       case PullMonitorAction.recovered:
         _appendLog('直播画面已恢复');
+        if (_activePullPlatform == LivePlatform.weixinChannels) {
+          _lastWeixinRefreshUrl = '';
+        }
         try {
           _appendLog(await _obsWs.ensureVirtualCamStarted());
         } catch (e) {
@@ -88,15 +92,60 @@ mixin _ObsController on _HomePageBase, _DanmakuController {
         if (mounted) setState(() => _status = '已就绪');
         return;
       case PullMonitorAction.ended:
+        if (_activePullPlatform == LivePlatform.weixinChannels &&
+            await _tryRefreshWeixinChannels()) {
+          return;
+        }
         await _handleConfirmedMediaEnd();
         return;
+    }
+  }
+
+  Future<bool> _tryRefreshWeixinChannels() async {
+    if (_weixinRefreshRunning || !mounted) return false;
+    _weixinRefreshRunning = true;
+    try {
+      _appendLog('视频号画面中断，正在重新获取短期播放地址…');
+      final refreshed = await _weixinChannelsExtractor.extractCurrent();
+      if (!refreshed.ok || refreshed.bestUrl().isEmpty) {
+        _appendLog('视频号地址刷新失败: ${refreshed.message}');
+        return false;
+      }
+      final url = refreshed.bestUrl();
+      final candidates = refreshed.playCandidates();
+      if (url == _lastWeixinRefreshUrl) {
+        _appendLog('微信缓存中没有更新的视频号播放地址');
+        return false;
+      }
+      _lastWeixinRefreshUrl = url;
+      final changed = url != _activePullUrl;
+      _appendLog(
+        changed ? '检测到新的视频号播放地址，正在更新 OBS' : '正在重新连接当前视频号播放地址',
+      );
+      _appendLog(
+        await _obsWs.ensurePullMediaSource(
+          url,
+          fallbacks: candidates.skip(1).toList(),
+        ),
+      );
+      _activePullUrl = url;
+      _activeWeixinStreamName = refreshed.roomId ?? '';
+      _pullMonitor.reset();
+      _obsWs.resetPullMonitor();
+      _endStopRunning = false;
+      if (mounted) setState(() => _status = '已就绪');
+      return true;
+    } catch (e) {
+      _appendLog('视频号地址刷新异常: $e');
+      return false;
+    } finally {
+      _weixinRefreshRunning = false;
     }
   }
 
   Future<void> _handleConfirmedMediaEnd() async {
     _endStopRunning = true;
     _appendLog('源直播持续未提供新画面，判定已结束');
-    await _stopDanmaku();
     if (_autoStopOnMediaEnd) {
       final kind = _companionKind;
       if (!_skipCompanion && kind != CompanionKind.unknown) {
@@ -114,5 +163,9 @@ mixin _ObsController on _HomePageBase, _DanmakuController {
       _appendLog('已停止虚拟摄像机');
     }
     if (mounted) setState(() => _status = '已关播');
+    _activePullPlatform = LivePlatform.unknown;
+    _activePullUrl = '';
+    _activeWeixinStreamName = '';
+    _lastWeixinRefreshUrl = '';
   }
 }

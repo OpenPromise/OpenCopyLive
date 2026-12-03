@@ -1,7 +1,7 @@
 name: kmxzs
 description: 快马小助手
 publish_to: "none"
-version: 1.0.19+20
+version: 1.0.22+23
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -17,7 +17,6 @@ dependencies:
   window_manager: ^0.4.3
   screen_retriever: ^0.2.0
   obs_websocket: ^5.2.3
-  web_socket_channel: ^3.0.1
   path: ^1.9.0
   path_provider: ^2.1.4
   uuid: ^4.5.1

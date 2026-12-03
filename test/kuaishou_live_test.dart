@@ -220,47 +220,6 @@ window.__INITIAL_STATE__={"liveStream":{"errorType":{"title":"操作频繁","con
     });
   });
 
-  group('KsWebPullPage 快手弹幕会话', () {
-    test('从 gifshow 拉流地址提取真实 liveStreamId', () {
-      expect(
-        KsWebPullPage.liveStreamIdFromUrl(
-          'https://tx-origin.pull.yximgs.com/gifshow/'
-          '2SNt9-_ZuKQ_GameAvcFhdL3.flv?auth_key=x',
-        ),
-        '2SNt9-_ZuKQ',
-      );
-    });
-
-    test('优先识别查询参数里的 liveStreamId', () {
-      expect(
-        KsWebPullPage.liveStreamIdFromUrl(
-          'https://example.test/live.flv?liveStreamId=stream-123',
-        ),
-        'stream-123',
-      );
-    });
-
-    test('解析 WebView 返回的双层 JSON 字符串', () {
-      final raw = jsonEncode(
-        jsonEncode({
-          'ok': true,
-          'done': true,
-          'status': 200,
-          'url': 'wss://example.test/websocket',
-          'token': 'secret-token',
-          'diagnostic': 'rest:code=1,keys=result|data',
-        }),
-      );
-      final info = KsWebPullPage.parseWebSocketInfoProbe(raw);
-      expect(info, isNotNull);
-      expect(info!.url, 'wss://example.test/websocket');
-      expect(info.token, 'secret-token');
-      expect(info.status, 200);
-      expect(info.done, isTrue);
-      expect(info.diagnostic, 'rest:code=1,keys=result|data');
-    });
-  });
-
   group('KsWebPullPage.cooldownWait', () {
     final now = DateTime(2026, 8, 17, 19, 0, 0);
 

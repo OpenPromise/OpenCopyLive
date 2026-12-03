@@ -65,7 +65,8 @@ class FlvExtractor {
       return false;
     }
     final host = uri.host.toLowerCase();
-    final loopback = host == '127.0.0.1' || host == 'localhost' || host == '::1';
+    final loopback =
+        host == '127.0.0.1' || host == 'localhost' || host == '::1';
     return loopback && uri.path == '/auto-stop-test-live-stream.flv';
   }
 
@@ -95,6 +96,11 @@ class FlvExtractor {
       switch (platform) {
         case LivePlatform.kuaishou:
           return await _extractorFor(platform).extract(text);
+        case LivePlatform.weixinChannels:
+          return FlvExtractResult.fail(
+            '视频号需要先在电脑版微信中打开直播，再点击“读取当前视频号直播”',
+            platform: LivePlatform.weixinChannels,
+          );
         case LivePlatform.douyin:
           return await _extractorFor(platform).extract(text);
         case LivePlatform.bilibili:
@@ -132,6 +138,7 @@ class FlvExtractor {
     return switch (platform) {
       LivePlatform.kuaishou =>
         KuaishouFlvExtractor(_dio, cookie: kuaishouCookie),
+      LivePlatform.weixinChannels => throw ArgumentError('视频号使用本机微信缓存取流入口'),
       LivePlatform.douyin => DouyinFlvExtractor(_dio),
       LivePlatform.bilibili => BilibiliFlvExtractor(_dio),
       LivePlatform.xiaohongshu => XiaohongshuFlvExtractor(_dio),
@@ -198,6 +205,11 @@ class FlvExtractor {
 
   LivePlatform detectPlatform(String text) {
     final u = text.toLowerCase();
+    if (u.contains('channels.weixin.qq.com') ||
+        u.contains('finder.weixin.qq.com') ||
+        u.contains('weixin://dl/channels')) {
+      return LivePlatform.weixinChannels;
+    }
     if (u.contains('kuaishou') ||
         u.contains('gifshow') ||
         u.contains('chenzhongtech') ||
@@ -436,6 +448,7 @@ List<String> _uniq(Iterable<String> urls) {
 
 enum LivePlatform {
   kuaishou,
+  weixinChannels,
   douyin,
   bilibili,
   xiaohongshu,
